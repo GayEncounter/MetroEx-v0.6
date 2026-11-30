@@ -151,10 +151,23 @@ bool MetroTexture::LoadFromData(MemStream& stream, const MyHandle file) {
                     mIsCubemap = true;
                 } break;
 
+                case DXGI_FORMAT_R8G8B8A8_TYPELESS:
+                case DXGI_FORMAT_R8G8B8A8_UNORM:
+                case DXGI_FORMAT_R8G8B8A8_UNORM_SRGB: {
+                    mFormat = PixelFormat::RGBA8_UNORM;
+                } break;
+
+                case DXGI_FORMAT_B8G8R8A8_TYPELESS:
+                case DXGI_FORMAT_B8G8R8A8_UNORM:
+                case DXGI_FORMAT_B8G8R8A8_UNORM_SRGB: {
+                    mFormat = PixelFormat::BGRA8_UNORM;
+                } break;
+
                 default:
                     return false;
             }
         } else {
+            bool forceOpaqueAlpha = false;
             switch (ddsHdr.ddpfPixelFormat.dwFourCC) {
                 case PIXEL_FMT_FOURCC('D', 'X', 'T', '1'): {
                     mFormat = PixelFormat::BC1;
@@ -164,20 +177,55 @@ bool MetroTexture::LoadFromData(MemStream& stream, const MyHandle file) {
                     mFormat = PixelFormat::BC3;
                 } break;
 
+                case 0: {
+                    // Uncompressed 32-bit RGBA8 / BGRA8 / RGBX8 / BGRX8 DDS (e.g. light_playertorch1.dds, light_fonar_big.dds, ssao-mc.dds)
+                    const auto& pf = ddsHdr.ddpfPixelFormat;
+                    const bool isRgb = (pf.dwFlags & 0x40u) != 0; // DDPF_RGB
+                    if (isRgb && pf.dwRGBBitCount == 32 &&
+                        pf.dwRBitMask == 0x000000FFu && pf.dwGBitMask == 0x0000FF00u && pf.dwBBitMask == 0x00FF0000u) {
+                        mFormat = PixelFormat::RGBA8_UNORM;
+                        forceOpaqueAlpha = (pf.dwRGBAlphaBitMask == 0);
+                    } else if (isRgb && pf.dwRGBBitCount == 32 &&
+                               pf.dwRBitMask == 0x00FF0000u && pf.dwGBitMask == 0x0000FF00u && pf.dwBBitMask == 0x000000FFu) {
+                        mFormat = PixelFormat::BGRA8_UNORM;
+                        forceOpaqueAlpha = (pf.dwRGBAlphaBitMask == 0);
+                    } else {
+                        return false;
+                    }
+                } break;
+
                 default:
                     return false;
             }
+
+            mWidth = ddsHdr.dwWidth;
+            mHeight = ddsHdr.dwHeight;
+            mDepth = 1;
+            mNumMips = (ddsHdr.dwMipMapCount > 1) ? ddsHdr.dwMipMapCount : 1;
+
+            mData.resize(stream.Remains());
+            stream.ReadToBuffer(mData.data(), mData.size());
+
+            if (forceOpaqueAlpha) {
+                for (size_t i = 3; i < mData.size(); i += 4) {
+                    mData[i] = 255;
+                }
+            }
+
+            result = true;
         }
 
-        mWidth = ddsHdr.dwWidth;
-        mHeight = ddsHdr.dwHeight;
-        mDepth = 1;
-        mNumMips = (ddsHdr.dwMipMapCount > 1) ? ddsHdr.dwMipMapCount : 1;
+        if (!result) {
+            mWidth = ddsHdr.dwWidth;
+            mHeight = ddsHdr.dwHeight;
+            mDepth = 1;
+            mNumMips = (ddsHdr.dwMipMapCount > 1) ? ddsHdr.dwMipMapCount : 1;
 
-        mData.resize(stream.Remains());
-        stream.ReadToBuffer(mData.data(), mData.size());
+            mData.resize(stream.Remains());
+            stream.ReadToBuffer(mData.data(), mData.size());
 
-        result = true;
+            result = true;
+        }
     } else {
         CharString extension = fs::path(fileName).extension().string();
         size_t dimension = 0, numMips = 0;
