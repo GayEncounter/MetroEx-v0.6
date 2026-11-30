@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemDefinitionGroup Condition="'$(MSBuildProjectExtension)' == '.vcxproj' and Exists('$(MSBuildThisFileDirectory)packages\net472_lib\x64\mscoree.lib')">
+    <Link>
+      <AdditionalLibraryDirectories>$(MSBuildThisFileDirectory)packages\net472_lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+</Project>

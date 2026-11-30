@@ -1,0 +1,485 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>15.0</VCProjectVersion>
+    <ProjectGuid>{D6D3A705-0DE5-41EB-BC95-F674D1F795C0}</ProjectGuid>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <Keyword>ManagedCProj</Keyword>
+    <RootNamespace>MetroEX</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CLRSupport>true</CLRSupport>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CLRSupport>true</CLRSupport>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="Shared">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <LinkIncremental>true</LinkIncremental>
+    <TargetName>$(ProjectName)_D</TargetName>
+    <OutDir>$(SolutionDir)_build\</OutDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <LinkIncremental>false</LinkIncremental>
+    <OutDir>$(SolutionDir)_build\</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)src;$(SolutionDir)libs\glm;$(SolutionDir)libs\stb;$(SolutionDir)libs\lz4;$(SolutionDir)libs\bc7enc16;$(SolutionDir)libs\xxhash;$(SolutionDir)libs\fbx\include;$(SolutionDir)libs\pugixml\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <DisableSpecificWarnings>4793</DisableSpecificWarnings>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Ole32.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <EntryPointSymbol>Main</EntryPointSymbol>
+      <SubSystem>Windows</SubSystem>
+      <AdditionalLibraryDirectories>$(SolutionDir)libs\fbx\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>if not exist "$(SolutionDir)_build\libfbxsdk.dll" xcopy /y "$(SolutionDir)libs\fbx\lib\x64\*.dll" "$(SolutionDir)_build\"</Command>
+      <Message>Ensuring FBX dlls exist</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <PreprocessorDefinitions>NDEBUG;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)src;$(SolutionDir)libs\glm;$(SolutionDir)libs\stb;$(SolutionDir)libs\lz4;$(SolutionDir)libs\bc7enc16;$(SolutionDir)libs\xxhash;$(SolutionDir)libs\fbx\include;$(SolutionDir)libs\pugixml\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+      <DebugInformationFormat>None</DebugInformationFormat>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
+      <WholeProgramOptimization>true</WholeProgramOptimization>
+      <DisableSpecificWarnings>4793</DisableSpecificWarnings>
+    </ClCompile>
+    <Link>
+      <AdditionalDependencies>Ole32.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <SubSystem>Windows</SubSystem>
+      <EntryPointSymbol>Main</EntryPointSymbol>
+      <AdditionalLibraryDirectories>$(SolutionDir)libs\fbx\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+    <PostBuildEvent>
+      <Command>if not exist "$(SolutionDir)_build\libfbxsdk.dll" xcopy /y "$(SolutionDir)libs\fbx\lib\x64\*.dll" "$(SolutionDir)_build\"</Command>
+      <Message>Ensuring FBX dlls exist</Message>
+    </PostBuildEvent>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <Reference Include="ObjectListView">
+      <HintPath>libs\ObjectListView\ObjectListView.dll</HintPath>
+    </Reference>
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="libs\bc7enc16\bc7decomp.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">CompileAsCpp</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">CompileAsCpp</CompileAs>
+    </ClCompile>
+    <ClCompile Include="libs\bc7enc16\bc7enc16.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">CompileAsCpp</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">CompileAsCpp</CompileAs>
+    </ClCompile>
+    <ClCompile Include="libs\lz4\lz4.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">CompileAsCpp</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">CompileAsCpp</CompileAs>
+    </ClCompile>
+    <ClCompile Include="libs\lz4\lz4hc.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">CompileAsCpp</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">CompileAsCpp</CompileAs>
+    </ClCompile>
+    <ClCompile Include="libs\pugixml\src\pugixml.cpp" />
+    <ClCompile Include="libs\xxhash\xxhash.c">
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">CompileAsCpp</CompileAs>
+      <CompileAs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">CompileAsCpp</CompileAs>
+    </ClCompile>
+    <ClCompile Include="src\core\AnimationAnalyzer.cpp" />
+    <ClCompile Include="src\core\AppSession.cpp" />
+    <ClCompile Include="src\core\AssetInspector.cpp" />
+    <ClCompile Include="src\core\ExportThreadPool.cpp" />
+    <ClCompile Include="src\core\ExtractionService.cpp" />
+    <ClCompile Include="src\core\FbxWorkerPool.cpp" />
+    <ClCompile Include="src\core\LegacyMotionRepair.cpp" />
+    <ClCompile Include="src\core\SceneExport.cpp" />
+    <ClCompile Include="src\core\TelemetryLog.cpp" />
+    <ClCompile Include="src\core\ToolsService.cpp" />
+    <ClCompile Include="src\mcp\McpHostBridge.cpp" />
+    <ClCompile Include="src\metro\MetroBinArchive.cpp" />
+    <ClCompile Include="src\Application.cpp" />
+    <ClCompile Include="src\camera.cpp" />
+    <ClCompile Include="src\dds_utils.cpp" />
+    <ClCompile Include="src\hashing.cpp" />
+    <ClCompile Include="src\log.cpp" />
+    <ClCompile Include="src\metro\MetroCompression.cpp" />
+    <ClCompile Include="src\metro\MetroBinArrayArchive.cpp" />
+    <ClCompile Include="src\metro\MetroConfigDatabase.cpp" />
+    <ClCompile Include="src\metro\MetroFaceFX.cpp" />
+    <ClCompile Include="src\metro\MetroFileSystem.cpp" />
+    <ClCompile Include="src\metro\MetroFonts.cpp" />
+    <ClCompile Include="src\metro\MetroLevel.cpp" />
+    <ClCompile Include="src\metro\MetroDatabases.h" />
+    <ClCompile Include="src\metro\MetroLocalization.cpp" />
+    <ClCompile Include="src\metro\MetroMaterialsDatabase.cpp" />
+    <ClCompile Include="src\metro\MetroModel.cpp" />
+    <ClCompile Include="src\metro\MetroMotion.cpp" />
+    <ClCompile Include="src\metro\MetroMotionLegacy2010.cpp" />
+    <ClCompile Include="src\metro\MetroPoseEvaluator.cpp" />
+    <ClCompile Include="src\metro\SkeletonMotionProfile.cpp" />
+    <ClCompile Include="src\metro\MetroSkeleton.cpp" />
+    <ClCompile Include="src\metro\MetroSound.cpp" />
+    <ClCompile Include="src\metro\MetroTexture.cpp" />
+    <ClCompile Include="src\metro\MetroTexturesDatabase.cpp" />
+    <ClCompile Include="src\metro\VFXReader.cpp" />
+    <ClCompile Include="src\metro\BumpMapConverter.cpp" />
+    <ClCompile Include="src\metro\ModelExportOptions.cpp" />
+    <ClCompile Include="src\metro\TextureMipPolicy.cpp" />
+    <ClCompile Include="src\metro\WeaponAttachmentCatalog.cpp" />
+    <ClCompile Include="src\mex_settings.cpp" />
+    <ClCompile Include="src\ui\AboutDlg.cpp" />
+    <ClCompile Include="src\ui\ChooseFolderDlg.cpp" />
+    <ClCompile Include="src\ui\DlgExportProgress.cpp" />
+    <ClCompile Include="src\ui\DlgExportScene.cpp" />
+    <ClCompile Include="src\ui\DlgMotionSelector.cpp" />
+    <ClCompile Include="src\ui\DlgExportAnimation.cpp" />
+    <ClCompile Include="src\ui\DlgModelInfo.cpp" />
+    <ClCompile Include="src\ui\DlgSettings.cpp" />
+    <ClCompile Include="src\ui\Dx11TextOverlay.cpp" />
+    <ClCompile Include="src\ui\ImagePanel.cpp" />
+    <ClCompile Include="src\ui\LocalizationPanel.cpp" />
+    <ClCompile Include="src\ui\MainForm.cpp" />
+    <ClCompile Include="src\ui\RenderPanel.cpp" />
+    <ClCompile Include="src\ui\SoundPanel.cpp" />
+    <ClCompile Include="src\ui\TextPreviewPanel.cpp" />
+    <ClCompile Include="src\ui\TexturePropertiesViewer.cpp" />
+    <ClCompile Include="src\ui\TexturesDatabaseViewer.cpp" />
+    <ClCompile Include="src\ui\tools\DlgConvertTextures.cpp" />
+    <ClCompile Include="src\ui\tools\DlgCreateArchive.cpp" />
+    <ClCompile Include="src\ui\tools\DlgRepairLegacyMotions.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="libs\bc7enc16\bc7decomp.h" />
+    <ClInclude Include="libs\bc7enc16\bc7enc16.h" />
+    <ClInclude Include="libs\lz4\lz4.h" />
+    <ClInclude Include="libs\lz4\lz4hc.h" />
+    <ClInclude Include="libs\pugixml\src\pugixml.hpp" />
+    <ClInclude Include="libs\xxhash\xxhash.h" />
+    <ClInclude Include="src\core\AnimationAnalyzer.h" />
+    <ClInclude Include="src\core\AppSession.h" />
+    <ClInclude Include="src\core\AssetInspector.h" />
+    <ClInclude Include="src\core\ExportThreadPool.h" />
+    <ClInclude Include="src\core\ExtractionService.h" />
+    <ClInclude Include="src\core\FbxWorkerPool.h" />
+    <ClInclude Include="src\core\LegacyMotionRepair.h" />
+    <ClInclude Include="src\core\SceneExport.h" />
+    <ClInclude Include="src\core\SimpleJson.h" />
+    <ClInclude Include="src\core\TelemetryLog.h" />
+    <ClInclude Include="src\core\ToolsService.h" />
+    <ClInclude Include="src\mcp\McpHostBridge.h" />
+    <ClInclude Include="src\metro\MetroBinTemplateEngine.h" />
+    <ClInclude Include="src\metro\MetroBinArchive.h" />
+    <ClInclude Include="src\log.h" />
+    <ClInclude Include="src\metro\MetroCompression.h" />
+    <ClInclude Include="src\metro\MetroBinArrayArchive.h" />
+    <ClInclude Include="src\metro\MetroConfigNames.h" />
+    <ClInclude Include="src\camera.h" />
+    <ClInclude Include="src\dds_utils.h" />
+    <ClInclude Include="src\metro\MetroConfigDatabase.h" />
+    <ClInclude Include="src\metro\MetroFaceFX.h" />
+    <ClInclude Include="src\metro\MetroFileSystem.h" />
+    <ClInclude Include="src\metro\MetroFonts.h" />
+    <ClInclude Include="src\metro\MetroLevel.h" />
+    <ClInclude Include="src\metro\MetroLocalization.h" />
+    <ClInclude Include="src\metro\MetroMaterialsDatabase.h" />
+    <ClInclude Include="src\metro\MetroModel.h" />
+    <ClInclude Include="src\metro\MetroMotion.h" />
+    <ClInclude Include="src\metro\MetroMotionLegacy2010.h" />
+    <ClInclude Include="src\metro\MetroPoseEvaluator.h" />
+    <ClInclude Include="src\metro\SkeletonMotionProfile.h" />
+    <ClInclude Include="src\metro\MetroReflection.h" />
+    <ClInclude Include="src\metro\MetroSkeleton.h" />
+    <ClInclude Include="src\metro\MetroSound.h" />
+    <ClInclude Include="src\metro\MetroTexture.h" />
+    <ClInclude Include="src\metro\MetroTexturesDatabase.h" />
+    <ClInclude Include="src\metro\MetroTypes.h" />
+    <ClInclude Include="src\metro\VFXReader.h" />
+    <ClInclude Include="src\metro\BumpMapConverter.h" />
+    <ClInclude Include="src\metro\ModelExportOptions.h" />
+    <ClInclude Include="src\metro\TextureMipPolicy.h" />
+    <ClInclude Include="src\metro\WeaponAttachmentCatalog.h" />
+    <ClInclude Include="src\mex_settings.h" />
+    <ClInclude Include="src\mycommon.h" />
+    <ClInclude Include="src\mymath.h" />
+    <ClInclude Include="src\ui\AboutDlg.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\ChooseFolderDlg.h" />
+    <ClInclude Include="src\ui\DlgExportProgress.h" />
+    <ClInclude Include="src\ui\DlgExportScene.h" />
+    <ClInclude Include="src\ui\DlgMotionSelector.h" />
+    <ClInclude Include="src\ui\DlgExportAnimation.h" />
+    <ClInclude Include="src\ui\DlgModelInfo.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\DlgSettings.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\Dx11TextOverlay.h" />
+    <ClInclude Include="src\ui\ImagePanel.h">
+      <FileType>CppControl</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\LocalizationPanel.h">
+      <FileType>CppControl</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\MainForm.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\NodeSorter.h" />
+    <ClInclude Include="src\ui\RenderPanel.h" />
+    <ClInclude Include="src\ui\SoundPanel.h">
+      <FileType>CppControl</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\TextPreviewPanel.h" />
+    <ClInclude Include="src\ui\TexturePropertiesViewer.h" />
+    <ClInclude Include="src\ui\TexturesDatabaseViewer.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\tools\DlgConvertTextures.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\tools\DlgCreateArchive.h">
+      <FileType>CppForm</FileType>
+    </ClInclude>
+    <ClInclude Include="src\ui\tools\DlgRepairLegacyMotions.h" />
+    <ClInclude Include="src\ui\UIHelpers.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="src\ui\ImagePanel.resx">
+      <DependentUpon>src\ui\ImagePanel.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.ImagePanel.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.ImagePanel.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\MainForm.resx">
+      <DependentUpon>src\ui\MainForm.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.MainForm.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.MainForm.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\AboutDlg.resx">
+      <DependentUpon>src\ui\AboutDlg.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.AboutDlg.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.AboutDlg.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\SoundPanel.resx">
+      <DependentUpon>src\ui\SoundPanel.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.SoundPanel.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.SoundPanel.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\DlgModelInfo.resx">
+      <DependentUpon>src\ui\DlgModelInfo.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.DlgModelInfo.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.DlgModelInfo.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\TexturesDatabaseViewer.resx">
+      <DependentUpon>src\ui\TexturesDatabaseViewer.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.TexturesDatabaseViewer.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.TexturesDatabaseViewer.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\tools\DlgConvertTextures.resx">
+      <DependentUpon>src\ui\tools\DlgConvertTextures.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.DlgConvertTextures.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.DlgConvertTextures.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\LocalizationPanel.resx">
+      <DependentUpon>src\ui\LocalizationPanel.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.LocalizationPanel.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.LocalizationPanel.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\tools\DlgCreateArchive.resx">
+      <DependentUpon>src\ui\tools\DlgCreateArchive.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.DlgCreateArchive.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.DlgCreateArchive.resources</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="src\ui\DlgSettings.resx">
+      <DependentUpon>src\ui\DlgSettings.h</DependentUpon>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">MetroEX.DlgSettings.resources</LogicalName>
+      <LogicalName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">MetroEX.DlgSettings.resources</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <ItemGroup>
+    <ResourceCompile Include="res.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <Image Include="mask.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <FxCompile Include="src\shaders\CubemapViewerPS.hlsl">
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sCubemapViewerPSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sCubemapViewerPSData</VariableName>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+      </ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      </ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\CubemapViewerVS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sCubemapViewerVSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sCubemapViewerVSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+      </ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      </ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\ModelViewerPS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sModelViewerPSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sModelViewerPSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+      </ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      </ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\ModelViewerVS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sModelViewerVSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sModelViewerVSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+      </ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      </ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\ModelViewerWireframePS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+      </ObjectFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+      </ObjectFileOutput>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sModelViewerWireframePSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sModelViewerWireframePSData</VariableName>
+    </FxCompile>
+    <FxCompile Include="src\shaders\DebugLineVS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sDebugLineVSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sDebugLineVSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'"></ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'"></ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\DebugLinePS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sDebugLinePSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sDebugLinePSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'"></ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'"></ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\TextOverlayVS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sTextOverlayVSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sTextOverlayVSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'"></ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'"></ObjectFileOutput>
+    </FxCompile>
+    <FxCompile Include="src\shaders\TextOverlayPS.hlsl">
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
+      <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
+      <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">sTextOverlayPSData</VariableName>
+      <VariableName Condition="'$(Configuration)|$(Platform)'=='Release|x64'">sTextOverlayPSData</VariableName>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">%(FullPath).h</HeaderFileOutput>
+      <HeaderFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'">%(FullPath).h</HeaderFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Debug|x64'"></ObjectFileOutput>
+      <ObjectFileOutput Condition="'$(Configuration)|$(Platform)'=='Release|x64'"></ObjectFileOutput>
+    </FxCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(SolutionDir)libs\MetroEXControls\MetroEXControls.csproj">
+      <Project>{c49e5f43-f91a-4e8e-817f-79709f284236}</Project>
+    </ProjectReference>
+    <ProjectReference Include="$(SolutionDir)libs\MetroEXMcp\MetroEXMcp.csproj">
+      <Project>{7c4e9b22-1f53-4e0a-9a21-6e8b42d1c809}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\shaders\common.hlsli" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

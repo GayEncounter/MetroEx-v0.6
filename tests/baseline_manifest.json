@@ -1,0 +1,18 @@
+﻿{
+    "captured_at":  "2026-11-27T00:56:24.9232535+03:00",
+    "backup_exe":  {
+                       "path":  "D:\\Tools\\MetroEx\\MetroEx_Git_backup\\_build\\MetroEX.exe",
+                       "exists":  true,
+                       "size":  4054016,
+                       "sha256":  "56BFD235027DFEE3D6212CBE9126CB6229AB23613A9BA13842C3CFA4018DF1FF"
+                   },
+    "test_game":  {
+                      "dir":  "D:\\GOG Games\\Metro Last Light Redux",
+                      "vfx_exists":  true,
+                      "vfx_size":  5039830,
+                      "expected_game_version":  "Redux (2033 / Last Light)",
+                      "expected_packages":  33,
+                      "expected_files":  106325,
+                      "expected_duplicates":  31713
+                  }
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "metroex-live": {
+      "url": "http://127.0.0.1:48080/mcp"
+    },
+    "metroex-headless": {
+      "command": "D:\\Tools\\MetroEx\\MetroEx_Git\\_build\\MetroEX.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}

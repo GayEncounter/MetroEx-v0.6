@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <VCProjectVersion>15.0</VCProjectVersion>
+    <ProjectGuid>{9A3B1E40-2C81-4F7D-8B62-112233445566}</ProjectGuid>
+    <Keyword>Win32Proj</Keyword>
+    <RootNamespace>MetroEXCoreTests</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v143</PlatformToolset>
+    <WholeProgramOptimization>false</WholeProgramOptimization>
+    <CharacterSet>Unicode</CharacterSet>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <TargetName>MetroEX.CoreTests_D</TargetName>
+    <OutDir>$(SolutionDir)_build\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <TargetName>MetroEX.CoreTests</TargetName>
+    <OutDir>$(SolutionDir)_build\</OutDir>
+    <IntDir>$(ProjectDir)obj\$(Configuration)\</IntDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>_DEBUG;_CONSOLE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)src;$(SolutionDir)libs\glm;$(SolutionDir)libs\stb;$(SolutionDir)libs\lz4;$(SolutionDir)libs\bc7enc16;$(SolutionDir)libs\xxhash;$(SolutionDir)libs\fbx\include;$(SolutionDir)libs\pugixml\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>Ole32.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)libs\fbx\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level3</WarningLevel>
+      <PreprocessorDefinitions>NDEBUG;_CONSOLE;_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>$(SolutionDir)src;$(SolutionDir)libs\glm;$(SolutionDir)libs\stb;$(SolutionDir)libs\lz4;$(SolutionDir)libs\bc7enc16;$(SolutionDir)libs\xxhash;$(SolutionDir)libs\fbx\include;$(SolutionDir)libs\pugixml\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
+      <AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <AdditionalDependencies>Ole32.lib;Advapi32.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalLibraryDirectories>$(SolutionDir)libs\fbx\lib\x64;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="CoreTestsMain.cpp" />
+    <ClCompile Include="..\..\libs\bc7enc16\bc7decomp.c"><CompileAs>CompileAsCpp</CompileAs></ClCompile>
+    <ClCompile Include="..\..\libs\bc7enc16\bc7enc16.c"><CompileAs>CompileAsCpp</CompileAs></ClCompile>
+    <ClCompile Include="..\..\libs\lz4\lz4.c"><CompileAs>CompileAsCpp</CompileAs></ClCompile>
+    <ClCompile Include="..\..\libs\lz4\lz4hc.c"><CompileAs>CompileAsCpp</CompileAs></ClCompile>
+    <ClCompile Include="..\..\libs\pugixml\src\pugixml.cpp" />
+    <ClCompile Include="..\..\libs\xxhash\xxhash.c"><CompileAs>CompileAsCpp</CompileAs></ClCompile>
+    <ClCompile Include="..\..\src\camera.cpp" />
+    <ClCompile Include="..\..\src\dds_utils.cpp" />
+    <ClCompile Include="..\..\src\hashing.cpp" />
+    <ClCompile Include="..\..\src\log.cpp" />
+    <ClCompile Include="..\..\src\mex_settings.cpp" />
+    <ClCompile Include="..\..\src\core\AnimationAnalyzer.cpp" />
+    <ClCompile Include="..\..\src\core\AppSession.cpp" />
+    <ClCompile Include="..\..\src\core\AssetInspector.cpp" />
+    <ClCompile Include="..\..\src\core\ExportThreadPool.cpp" />
+    <ClCompile Include="..\..\src\core\ExtractionService.cpp" />
+    <ClCompile Include="..\..\src\core\FbxWorkerPool.cpp" />
+    <ClCompile Include="..\..\src\core\LegacyMotionRepair.cpp" />
+    <ClCompile Include="..\..\src\core\SceneExport.cpp" />
+    <ClCompile Include="..\..\src\core\TelemetryLog.cpp" />
+    <ClCompile Include="..\..\src\core\ToolsService.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroBinArchive.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroBinArrayArchive.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroCompression.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroConfigDatabase.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroFaceFX.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroFileSystem.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroFonts.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroLevel.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroLocalization.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroMaterialsDatabase.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroModel.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroMotion.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroMotionLegacy2010.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroPoseEvaluator.cpp" />
+    <ClCompile Include="..\..\src\metro\SkeletonMotionProfile.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroSkeleton.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroSound.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroTexture.cpp" />
+    <ClCompile Include="..\..\src\metro\MetroTexturesDatabase.cpp" />
+    <ClCompile Include="..\..\src\metro\VFXReader.cpp" />
+    <ClCompile Include="..\..\src\metro\BumpMapConverter.cpp" />
+    <ClCompile Include="..\..\src\metro\ModelExportOptions.cpp" />
+    <ClCompile Include="..\..\src\metro\TextureMipPolicy.cpp" />
+    <ClCompile Include="..\..\src\metro\WeaponAttachmentCatalog.cpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
