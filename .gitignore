@@ -1,0 +1,4 @@
+﻿build_standalone/logs/
+build_standalone/log.txt
+build_standalone/settings.mex
+*.log
