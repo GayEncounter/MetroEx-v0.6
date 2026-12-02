@@ -219,6 +219,7 @@ namespace MetroEX {
         this->cmbLocScope = gcnew MetroEXControls::DarkComboBox();
         this->cmbLocSort = gcnew MetroEXControls::DarkComboBox();
         this->lblLocCount = gcnew System::Windows::Forms::Label();
+        this->btnLocOpenEditor = gcnew System::Windows::Forms::Button();
         this->lstStringsTable = gcnew System::Windows::Forms::ListView();
         this->colIndex = gcnew System::Windows::Forms::ColumnHeader();
         this->colKey = gcnew System::Windows::Forms::ColumnHeader();
@@ -267,11 +268,21 @@ namespace MetroEX {
         this->lblLocCount->UseMnemonic = false;
         this->lblLocCount->Text = L"0";
 
+        this->btnLocOpenEditor->Name = L"btnLocOpenEditor";
+        this->btnLocOpenEditor->Tag = L"accent";
+        this->btnLocOpenEditor->Text = L"Edit (Multi-Lang)...";
+        this->btnLocOpenEditor->FlatStyle = FlatStyle::Flat;
+        this->btnLocOpenEditor->Padding = System::Windows::Forms::Padding(0);
+        this->btnLocOpenEditor->TextAlign = ContentAlignment::MiddleCenter;
+        this->btnLocOpenEditor->TabStop = false;
+        this->btnLocOpenEditor->Click += gcnew EventHandler(this, &LocalizationPanel::btnLocOpenEditor_Click);
+
         this->pnlLocToolbar->Controls->Add(this->txtLocSearch);
         this->pnlLocToolbar->Controls->Add(this->btnLocClear);
         this->pnlLocToolbar->Controls->Add(this->cmbLocScope);
         this->pnlLocToolbar->Controls->Add(this->cmbLocSort);
         this->pnlLocToolbar->Controls->Add(this->lblLocCount);
+        this->pnlLocToolbar->Controls->Add(this->btnLocOpenEditor);
 
         // Virtual ListView (# | Key | Value)
         this->lstStringsTable->Columns->AddRange(gcnew cli::array<ColumnHeader^>(3) {
@@ -333,6 +344,9 @@ namespace MetroEX {
         }
         mSuppressControls = false;
 
+        if (this->btnLocOpenEditor) {
+            this->btnLocOpenEditor->Text = T(L"Edit (Multi-Lang)...", L"Редактор (Multi-Lang)...");
+        }
         if (mToolTip) {
             mToolTip->SetToolTip(this->txtLocSearch, T(
                 L"Search by text or key (supports multi-word queries).\nWith 'Smart' sort, exact, prefix, and word-boundary matches automatically rank at the top.",
@@ -342,6 +356,11 @@ namespace MetroEX {
             mToolTip->SetToolTip(this->cmbLocSort, T(
                 L"Sorting mode:\n• Smart: relevance ranking while searching + natural index order\n• Index (#): original .lng order\n• Key / Text: natural alphanumeric order (2 before 10)",
                 L"Режим сортировки:\n• Умная: релевантность при поиске + правильная числовая индексация (2 перед 10)\n• Индекс (#): исходный порядок в .lng\n• Ключ / Текст: натуральная алфавитно-числовая сортировка"));
+            if (this->btnLocOpenEditor) {
+                mToolTip->SetToolTip(this->btnLocOpenEditor, T(
+                    L"Open Multi-Language Localization Editor (edit all languages side-by-side, Excel copy/paste, TSV/CSV/JSON, compile .lng)",
+                    L"Открыть многоязычный редактор локализации (все языки в одной таблице, копипаст Excel, TSV/CSV/JSON, сборка .lng)"));
+            }
         }
 
         this->UpdateCueBanner();
@@ -358,6 +377,7 @@ namespace MetroEX {
         if (this->cmbLocScope)     this->cmbLocScope->Font = MetroEXControls::MetroTheme::FontUi;
         if (this->cmbLocSort)      this->cmbLocSort->Font = MetroEXControls::MetroTheme::FontUi;
         if (this->lblLocCount)     this->lblLocCount->Font = MetroEXControls::MetroTheme::FontMono;
+        if (this->btnLocOpenEditor) this->btnLocOpenEditor->Font = MetroEXControls::MetroTheme::FontUiSemiBold;
         if (this->lstStringsTable) this->lstStringsTable->Font = MetroEXControls::MetroTheme::FontUi;
 
         if (this->pnlLocToolbar) {
@@ -400,10 +420,20 @@ namespace MetroEX {
             if (tw > sortW) sortW = tw;
         }
         int countW = (std::max)(LocSc(84), TextRenderer::MeasureText(L"99 999 / 99 999", this->lblLocCount->Font).Width + LocSc(10));
+        int editW = 0;
+        if (this->btnLocOpenEditor) {
+            editW = (std::max)(LocSc(128), TextRenderer::MeasureText(this->btnLocOpenEditor->Text, this->btnLocOpenEditor->Font).Width + LocSc(18));
+        }
         const int clearW = (std::max)(22, ctrlH);
 
         // Anchor right-side controls from right to left so search box always fills clean remaining space
         int rx = w - padX;
+        if (this->btnLocOpenEditor) {
+            rx -= editW;
+            this->btnLocOpenEditor->SetBounds(rx, cy, editW, ctrlH);
+            rx -= gap;
+        }
+
         rx -= countW;
         this->lblLocCount->SetBounds(rx, cy, countW, ctrlH);
 
@@ -805,6 +835,24 @@ namespace MetroEX {
             item->SubItems->Add(String::Empty);
             e->Item = item;
         }
+    }
+
+    String^ LocalizationPanel::SelectedKey::get() {
+        if (this->lstStringsTable != nullptr && this->lstStringsTable->SelectedIndices->Count > 0 &&
+            mFilteredIndices != nullptr && mKeys != nullptr) {
+            const int sel = this->lstStringsTable->SelectedIndices[0];
+            if (sel >= 0 && sel < mFilteredIndices->Length) {
+                const int orig = mFilteredIndices[sel];
+                if (orig >= 0 && orig < mKeys->Length) {
+                    return mKeys[orig];
+                }
+            }
+        }
+        return String::Empty;
+    }
+
+    void LocalizationPanel::btnLocOpenEditor_Click(System::Object^, System::EventArgs^) {
+        OpenInEditorRequested();
     }
 
 } // namespace MetroEX

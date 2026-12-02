@@ -41,6 +41,12 @@ MetroEX Studio — 4A Engine (Metro 2033/LL Redux, Exodus) asset explorer &amp; 
 - **Звук**
   - Экспорт аудио (`.vba`) в `.ogg` или `.wav` с настройкой частоты дискретизации, каналов, разрядности, нормализации и обрезки тишины.
 
+- **Многоязычный редактор локализации (`.lng`) — новинка v0.7 Beta**
+  - Единая виртуальная таблица сразу на все языки игры (`Key | RU | US | DE | FR | ...`, 27 000+ строк × 10 языков) из VFS, локальной папки или в режиме **Mod Overlay (Diff)** поверх базы игры.
+  - Массовый копипаст в формате TSV (500+ строк напрямую из/в Excel, Google Sheets, LibreOffice), дублирование/удаление строк, копирование колонки (`RU → US`), поиск и замена (`Ctrl+H` + Regex), `Undo / Redo` (до 100 шагов) и многострочный инспектор ячейки.
+  - Импорт и экспорт открытых исходников (`.tsv`, `.csv` UTF-8 BOM, `.json`, Excel 2003 `.xml`, включая выгрузку только правок мода `Modified + Added`).
+  - Предсборочная валидация (дубли/пустые ключи, пропущенные переводы, плейсхолдеры `%s`/`%d`/`$action_*$`, посторонние алфавиты и символы вне базового charmap шрифта) и пакетная сборка выбранных `stable_<lang>.lng` с автоматической частотной пересборкой `mCharsTable`, поддержкой 2-байтовых языков (например, японского `stable_jp.lng`) и бэкапами.
+
 - **Скорость, контроль и диагностика**
   - Многопоточный экспорт текстур и OBJ + изолированные FBX-воркеры для массовой выгрузки моделей и сотен анимаций с быстрой отменой операции.
   - Терминал прогресса с раздельными этапами (`Подготовка` → `Геометрия` → `Текстуры / PBR` → `Готово`) и честным счётчиком процентов.
@@ -125,6 +131,12 @@ It is a heavily reworked fork of the original MetroEX, focused on clean, predict
 
 - **Audio**
   - Export `.vba` audio to `.ogg` or `.wav` with sample rate, channel, bit depth, normalization, and silence-trim options.
+
+- **Multi-Language Localization Editor (`.lng`) — new in v0.7 Beta**
+  - Unified virtual grid editing all game languages side-by-side (`Key | RU | US | DE | FR | ...`, 27,000+ rows × 10 languages) from VFS, a local folder, or **Mod Overlay (Diff)** on top of the base game.
+  - Excel / Google Sheets-compatible multi-row TSV copy/paste (500+ rows at once), row insert/duplicate/delete, copy column (`RU → US`), Find & Replace (`Ctrl+H` + Regex), 100-step `Undo / Redo`, and a multiline cell inspector.
+  - Source-first import/export (`.tsv`, UTF-8 BOM `.csv`, `.json`, Excel 2003 `.xml`, plus diff-only export of `Modified + Added` rows).
+  - Pre-build validator (duplicate/empty keys, missing translations, broken `%s`/`%d`/`$action_*$` placeholders, foreign scripts, and glyph charmap risks) and 1-click batch compilation of `stable_<lang>.lng` with automatic frequency-sorted `mCharsTable` rebuild, fixed 2-byte encoding (e.g., Japanese `stable_jp.lng`), and overwrite backups.
 
 - **Performance & Diagnostics**
   - Multi-threaded texture/OBJ processing plus isolated FBX worker processes for fast batch model and animation export with responsive cancellation.

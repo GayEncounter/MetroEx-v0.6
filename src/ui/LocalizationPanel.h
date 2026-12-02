@@ -24,6 +24,11 @@ namespace MetroEX {
         void SetSortMode(int sortIdx, bool ascending);
         String^ GetTopRowsJson(int maxRows);
 
+        event System::Action^ OpenInEditorRequested;
+
+        property String^ SelectedKey {
+            String^ get();
+        }
         property int TotalCount {
             int get() { return (mKeys != nullptr) ? mKeys->Length : 0; }
         }
@@ -76,6 +81,7 @@ namespace MetroEX {
         void txtLocSearch_TextChanged(System::Object^ sender, System::EventArgs^ e);
         void txtLocSearch_KeyDown(System::Object^ sender, System::Windows::Forms::KeyEventArgs^ e);
         void btnLocClear_Click(System::Object^ sender, System::EventArgs^ e);
+        void btnLocOpenEditor_Click(System::Object^ sender, System::EventArgs^ e);
         void cmbLocScope_SelectedIndexChanged(System::Object^ sender, System::EventArgs^ e);
         void cmbLocSort_SelectedIndexChanged(System::Object^ sender, System::EventArgs^ e);
         void mSearchTimer_Tick(System::Object^ sender, System::EventArgs^ e);
@@ -100,6 +106,7 @@ namespace MetroEX {
         MetroEXControls::DarkComboBox^         cmbLocScope;
         MetroEXControls::DarkComboBox^         cmbLocSort;
         System::Windows::Forms::Label^         lblLocCount;
+        System::Windows::Forms::Button^        btnLocOpenEditor;
         System::Windows::Forms::ListView^      lstStringsTable;
         System::Windows::Forms::ColumnHeader^  colIndex;
         System::Windows::Forms::ColumnHeader^  colKey;

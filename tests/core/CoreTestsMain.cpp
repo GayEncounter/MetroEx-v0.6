@@ -11,6 +11,7 @@
 #include "core/AssetInspector.h"
 #include "core/AnimationAnalyzer.h"
 #include "core/LegacyMotionRepair.h"
+#include "core/LocalizationWorkspace.h"
 #include "metro/MetroMotionLegacy2010.h"
 #include "metro/MetroCompression.h"
 #include "metro/MetroTexture.h"
@@ -7459,6 +7460,503 @@ static bool TestStaticExportV21CollisionSkipPbrProgressAndAudit() {
     return true;
 }
 
+static bool TestLocalizationMultiLangWorkspaceAndTwoByteLng() {
+    const fs::path tmpDir = fs::temp_directory_path() / "metroex_loc_editor_test";
+    std::error_code ec;
+    fs::remove_all(tmpDir, ec);
+    fs::create_directories(tmpDir, ec);
+
+    // 1. Real 2-byte .lng round-trip (Redux SDK stable_jp.lng: 1,328 chars, > 8,000 two-byte codes!)
+    const fs::path jpPath(R"(D:\Projects\ReduxSDK\content\localization\2033\stable_jp.lng)");
+    if (fs::exists(jpPath, ec)) {
+        MetroLocalization jpOrig;
+        EXPECT_TRUE(jpOrig.LoadFromFile(jpPath));
+        EXPECT_TRUE(jpOrig.GetNumStrings() > 3000u);
+        EXPECT_TRUE(jpOrig.GetCharsTable().size() > 1000u);
+
+        const fs::path jpOut = tmpDir / "roundtrip_jp.lng";
+        EXPECT_TRUE(jpOrig.Save(jpOut, true));
+        EXPECT_TRUE(jpOrig.GetLastSavedTwoByteCharCount() > 5000u);
+
+        MetroLocalization jpReload;
+        EXPECT_TRUE(jpReload.LoadFromFile(jpOut));
+        EXPECT_EQ(jpReload.GetNumStrings(), jpOrig.GetNumStrings());
+        for (size_t i = 0; i < jpOrig.GetNumStrings(); ++i) {
+            EXPECT_EQ(jpReload.GetKey(i), jpOrig.GetKey(i));
+            EXPECT_EQ(jpReload.GetValue(i), jpOrig.GetValue(i));
+        }
+        std::cout << "    stable_jp.lng 2-byte round-trip OK: " << jpReload.GetNumStrings()
+                  << " strings, charmap=" << jpReload.GetCharsTable().size()
+                  << ", 2-byte chars=" << jpOrig.GetLastSavedTwoByteCharCount() << std::endl;
+    }
+
+    // 2. New Unicode characters added to an existing .lng MUST auto-rebuild mCharsTable (zero '\0' truncation)
+    {
+        MetroLocalization loc;
+        loc.AddEntry("k_ascii", L"Hello World");
+        loc.RebuildCharsTable();
+        EXPECT_EQ(loc.GetCharsTable()[0], wchar_t(0));
+        EXPECT_EQ(loc.GetCharsTable()[1], wchar_t(32));
+
+        // Add previously unseen characters (ё, ї, ü, 漢字) + > 230 distinct chars to force 2-byte encoding too
+        WideString extended = L"Ёлка, Київ, über, 漢字 тест ";
+        for (wchar_t c = 0x3041; c <= 0x3140; ++c) {
+            extended.push_back(c);
+        }
+        loc.AddEntry("k_unicode_2byte", extended);
+        EXPECT_TRUE(loc.NeedsCharsTableRebuild());
+
+        const fs::path uniPath = tmpDir / "unicode_2byte.lng";
+        EXPECT_TRUE(loc.Save(uniPath, false)); // auto-rebuilds because NeedsCharsTableRebuild() == true
+        EXPECT_TRUE(loc.GetCharsTable().size() > 240u);
+        EXPECT_TRUE(loc.GetLastSavedTwoByteCharCount() > 0u);
+
+        MetroLocalization reload;
+        EXPECT_TRUE(reload.LoadFromFile(uniPath));
+        EXPECT_EQ(reload.GetNumStrings(), 2u);
+        EXPECT_EQ(reload.GetValue(0), L"Hello World");
+        EXPECT_EQ(reload.GetValue(1), extended);
+
+        // Excel 2003 XML round-trip WITHOUT <ss:MetroCharmap> (simulating modern Excel stripping custom tags)
+        const fs::path xmlPath = tmpDir / "strip_charmap.xml";
+        EXPECT_TRUE(reload.SaveToExcel2003(xmlPath));
+        std::ifstream xfIn(xmlPath, std::ios::binary);
+        CharString xmlContent((std::istreambuf_iterator<char>(xfIn)), std::istreambuf_iterator<char>());
+        xfIn.close();
+        const size_t cmStart = xmlContent.find("<ss:MetroCharmap>");
+        const size_t cmEnd = xmlContent.find("</ss:MetroCharmap>");
+        EXPECT_TRUE(cmStart != CharString::npos && cmEnd != CharString::npos);
+        xmlContent.erase(cmStart, (cmEnd + 18) - cmStart);
+        std::ofstream xfOut(xmlPath, std::ios::binary | std::ios::trunc);
+        xfOut.write(xmlContent.data(), scast<std::streamsize>(xmlContent.size()));
+        xfOut.close();
+
+        MetroLocalization xmlReload;
+        EXPECT_TRUE(xmlReload.LoadFromExcel2003(xmlPath));
+        EXPECT_EQ(xmlReload.GetNumStrings(), 2u);
+        EXPECT_EQ(xmlReload.GetValue(1), extended);
+    }
+
+    // 3. Multi-language Workspace: 550-row Excel TSV paste, Undo/Redo, CopyColumn, Find/Replace, Mod Overlay, Validator, Source I/O
+    {
+        // Prepare base folder with 2 languages (RU + US)
+        const fs::path baseDir = tmpDir / "base_loc";
+        const fs::path modDir = tmpDir / "mod_loc";
+        fs::create_directories(baseDir, ec);
+        fs::create_directories(modDir, ec);
+
+        {
+            MetroLocalization ru, us;
+            ru.AddEntry("ui_start", L"Начать игру %s ($action_use$)");
+            ru.AddEntry("ui_exit",  L"Выйти из игры");
+            ru.AddEntry("dlg_line1", L"Артём,\nдержись!");
+            us.AddEntry("ui_start", L"Start game %s ($action_use$)");
+            us.AddEntry("ui_exit",  L"Exit game");
+            us.AddEntry("dlg_line1", L"Artyom,\nhold on!");
+            EXPECT_TRUE(ru.Save(baseDir / "stable_ru.lng", true));
+            EXPECT_TRUE(us.Save(baseDir / "stable_us.lng", true));
+
+            // Mod overlay modifies ui_exit in RU and adds a new key mod_quest_1
+            ru.SetValue(1, L"Выход в главное меню");
+            ru.AddEntry("mod_quest_1", L"Найти патроны");
+            EXPECT_TRUE(ru.Save(modDir / "stable_ru.lng", true));
+        }
+
+        mex::LocalizationWorkspace ws;
+        EXPECT_TRUE(ws.LoadFromDiskFolder(baseDir));
+        EXPECT_EQ(ws.GetLanguageCount(), 2u);
+        EXPECT_EQ(ws.GetRowCount(), 3u);
+        EXPECT_EQ(ws.CountModifiedRows(), 0u);
+        EXPECT_EQ(ws.CountAddedRows(), 0u);
+
+        // Apply Mod Overlay
+        mex::LocOverlayStats ovStats;
+        EXPECT_TRUE(ws.ApplyModOverlayFromDiskFolder(modDir, &ovStats));
+        EXPECT_EQ(ovStats.rowsModified, 1u);
+        EXPECT_EQ(ovStats.rowsAdded, 1u);
+        EXPECT_EQ(ws.GetRowCount(), 4u);
+        EXPECT_EQ(ws.GetRowStatus(1), mex::LocRowStatus::Modified);
+        EXPECT_EQ(ws.GetRowStatus(3), mex::LocRowStatus::Added);
+
+        // Revert single cell back to base and undo revert
+        const int ruIdx = ws.FindLanguageByCode("ru");
+        const int usIdx = ws.FindLanguageByCode("us");
+        EXPECT_TRUE(ruIdx >= 0 && usIdx >= 0);
+        EXPECT_EQ(ws.RevertCellsToBase({ mex::LocCellCoord{ 1, ruIdx + 1 } }), 1u);
+        EXPECT_EQ(ws.GetRowStatus(1), mex::LocRowStatus::Unchanged);
+        EXPECT_TRUE(ws.Undo());
+        EXPECT_EQ(ws.GetRowStatus(1), mex::LocRowStatus::Modified);
+
+        // CopyColumn: RU -> US onlyEmpty with prefix "[TODO] "
+        EXPECT_EQ(ws.CopyColumnValues(scast<size_t>(ruIdx), scast<size_t>(usIdx), true, L"[TODO] "), 1u);
+        EXPECT_EQ(ws.GetRow(3).values[scast<size_t>(usIdx)], L"[TODO] Найти патроны");
+
+        // Excel TSV Paste: 550 rows x 3 cols (including multiline & escaped quotes) -> auto-expands!
+        WideString bigTsv;
+        bigTsv.reserve(550 * 48);
+        for (size_t i = 0; i < 550; ++i) {
+            bigTsv += L"mod_bulk_" + std::to_wstring(i) + L"\t";
+            if (i == 7) {
+                bigTsv += L"\"Строка \"\"семь\"\"\nперенос\"\t\"Line \"\"seven\"\"\nbreak\"\r\n";
+            } else {
+                bigTsv += L"Русский текст " + std::to_wstring(i) + L"\tEnglish text " + std::to_wstring(i) + L"\r\n";
+            }
+        }
+        const MyArray<int> visCols = { 0, ruIdx + 1, usIdx + 1 };
+        const mex::LocPasteResult pr = ws.ApplyTsvPaste(ws.GetRowCount(), visCols, 0, bigTsv, true);
+        EXPECT_EQ(pr.rowsPasted, 550u);
+        EXPECT_EQ(pr.colsPasted, 3u);
+        EXPECT_EQ(pr.rowsAdded, 550u);
+        EXPECT_EQ(ws.GetRowCount(), 554u);
+        EXPECT_EQ(ws.GetRow(4 + 7).values[scast<size_t>(ruIdx)], L"Строка \"семь\"\nперенос");
+        EXPECT_EQ(ws.GetRow(4 + 7).values[scast<size_t>(usIdx)], L"Line \"seven\"\nbreak");
+
+        // 1-step Undo removes all 550 pasted rows cleanly; Redo restores them
+        EXPECT_TRUE(ws.Undo());
+        EXPECT_EQ(ws.GetRowCount(), 4u);
+        EXPECT_TRUE(ws.Redo());
+        EXPECT_EQ(ws.GetRowCount(), 554u);
+        EXPECT_EQ(ws.GetRow(4 + 7).values[scast<size_t>(ruIdx)], L"Строка \"семь\"\nперенос");
+
+        // Serialize subset back to TSV and verify multiline quoting
+        const WideString copiedTsv = ws.SerializeCellsToTsv({ 4 + 7 }, { 0, ruIdx + 1, usIdx + 1 });
+        const auto parsedBack = mex::LocalizationWorkspace::ParseDelimitedTable(copiedTsv, L'\t');
+        EXPECT_EQ(parsedBack.size(), 1u);
+        EXPECT_EQ(parsedBack[0].size(), 3u);
+        EXPECT_EQ(parsedBack[0][1], L"Строка \"семь\"\nперенос");
+
+        // Find & Replace (plain + regex)
+        mex::LocFindReplaceOptions frOpts;
+        frOpts.findText = L"English text ([0-9]+)";
+        frOpts.replaceText = L"EN #$1";
+        frOpts.useRegex = true;
+        frOpts.targetCol = usIdx + 1;
+        EXPECT_EQ(ws.ReplaceMatches(frOpts), 549u);
+        EXPECT_EQ(ws.GetRow(4).values[scast<size_t>(usIdx)], L"EN #0");
+
+        // Source-first Export & Import round-trip: TSV, CSV (UTF-8 BOM), JSON, Mod-only diff
+        const fs::path tsvPath = tmpDir / "export_all.tsv";
+        const fs::path csvPath = tmpDir / "export_diff.csv";
+        const fs::path jsonPath = tmpDir / "export_diff.json";
+        EXPECT_TRUE(ws.ExportTsv(tsvPath, mex::LocExportScope::AllRows));
+        EXPECT_TRUE(ws.ExportCsv(csvPath, mex::LocExportScope::OnlyModifiedAndAdded));
+        EXPECT_TRUE(ws.ExportJson(jsonPath, mex::LocExportScope::OnlyModifiedAndAdded));
+
+        // Verify CSV starts with UTF-8 BOM
+        {
+            std::ifstream cf(csvPath, std::ios::binary);
+            unsigned char bom[3] = { 0, 0, 0 };
+            cf.read(rcast<char*>(bom), 3);
+            EXPECT_TRUE(bom[0] == 0xEF && bom[1] == 0xBB && bom[2] == 0xBF);
+        }
+
+        // Import JSON diff into a fresh base workspace -> restores all 551 modified+added rows!
+        mex::LocalizationWorkspace wsFromJson;
+        EXPECT_TRUE(wsFromJson.LoadFromDiskFolder(baseDir));
+        const mex::LocSourceImportResult impJson = wsFromJson.ImportJson(jsonPath, true, true);
+        EXPECT_TRUE(impJson.ok);
+        EXPECT_EQ(impJson.rowsUpdated, 1u);
+        EXPECT_EQ(impJson.rowsAdded, 551u);
+        EXPECT_EQ(wsFromJson.GetRowCount(), 554u);
+        EXPECT_EQ(wsFromJson.GetRow(4 + 7).values[scast<size_t>(ruIdx)], L"Строка \"семь\"\nперенос");
+
+        // Import semicolon CSV (European/Russian Excel style)
+        const fs::path semiCsv = tmpDir / "russian_excel.csv";
+        {
+            std::ofstream sf(semiCsv, std::ios::binary);
+            const CharString content = "key;ru;us\r\nui_exit;Выход (точка с запятой);Exit (semicolon)\r\n";
+            sf.write(content.data(), scast<std::streamsize>(content.size()));
+        }
+        const mex::LocSourceImportResult impSemi = wsFromJson.ImportCsv(semiCsv, false, false);
+        EXPECT_TRUE(impSemi.ok);
+        EXPECT_EQ(impSemi.rowsUpdated, 1u);
+        EXPECT_EQ(wsFromJson.GetRow(1).values[scast<size_t>(usIdx)], L"Exit (semicolon)");
+
+        // Validator test: trigger all 7 issue kinds intentionally
+        mex::LocalizationWorkspace vws;
+        EXPECT_TRUE(vws.LoadFromDiskFolder(baseDir));
+        const int vru = vws.FindLanguageByCode("ru");
+        const int vus = vws.FindLanguageByCode("us");
+        vws.InsertRows(vws.GetRowCount(), 4, "val_");
+        // Row 3: Duplicate key
+        vws.SetCell(3, 0, L"ui_start");
+        vws.SetCell(3, vru + 1, L"Дубль %s ($action_use$)");
+        vws.SetCell(3, vus + 1, L"Dup %s ($action_use$)");
+        // Row 4: Empty key
+        vws.SetCell(4, 0, L"");
+        // Row 5: Missing US translation + control char in RU + unseen glyph '★'
+        vws.SetCell(5, vru + 1, WideString(L"Текст \x07 ★"));
+        vws.SetCell(5, vus + 1, L"");
+        // Row 6: Broken placeholder + Cyrillic in US
+        vws.SetCell(6, vru + 1, L"Патроны: %d ($action_reload$)");
+        vws.SetCell(6, vus + 1, L"Ammo: %s Кириллица");
+
+        vws.Validate();
+        std::unordered_set<int> kinds;
+        for (const auto& iss : vws.GetValidationIssues()) {
+            kinds.insert(scast<int>(iss.kind));
+        }
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::DuplicateKey)) > 0);
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::EmptyKey)) > 0);
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::MissingTranslation)) > 0);
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::PlaceholderMismatch)) > 0);
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::ControlCharacter)) > 0);
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::ForeignScript)) > 0);
+        EXPECT_TRUE(kinds.count(scast<int>(mex::LocValidationKind::GlyphCharsetRisk)) > 0);
+        EXPECT_TRUE(vws.GetErrorCount() >= 3u);
+    }
+
+    // 4. Real Metro 2033 Redux 10-language scale test (27,038 x 10 = 270,380 cells) + batch compile all 10 .lng!
+    const fs::path reduxDir(R"(D:\Games\Metro 2033 Redux)");
+    if (fs::exists(reduxDir / "content.vfx", ec)) {
+        EXPECT_TRUE(mex::AppSession::Get().OpenGameFolder(reduxDir));
+        const auto t0 = std::chrono::steady_clock::now();
+
+        mex::LocalizationWorkspace reduxWs;
+        EXPECT_TRUE(reduxWs.LoadFromVfs(MetroFileSystem::Get(), "content\\localization"));
+        const auto t1 = std::chrono::steady_clock::now();
+
+        EXPECT_EQ(reduxWs.GetLanguageCount(), 10u);
+        EXPECT_TRUE(reduxWs.GetRowCount() > 27000u);
+
+        // Filter benchmark
+        MyArray<size_t> filtered;
+        mex::LocFilterOptions fopts;
+        fopts.query = L"артём";
+        reduxWs.BuildFilteredView(fopts, filtered);
+        const auto t2 = std::chrono::steady_clock::now();
+        EXPECT_TRUE(!filtered.empty());
+
+        // Edit one row and add one mod row, then batch compile all 10 .lng files!
+        const int ruIdx = reduxWs.FindLanguageByCode("ru");
+        const int usIdx = reduxWs.FindLanguageByCode("us");
+        EXPECT_TRUE(ruIdx >= 0 && usIdx >= 0);
+        reduxWs.InsertRows(reduxWs.GetRowCount(), 1, "metroex_v07_test_");
+        const size_t newRowIdx = reduxWs.GetRowCount() - 1;
+        reduxWs.SetCell(newRowIdx, ruIdx + 1, L"Тест многоязычной сборки Ёжик");
+        reduxWs.SetCell(newRowIdx, usIdx + 1, L"Multi-language compile test");
+
+        MyArray<size_t> allLangs;
+        for (size_t i = 0; i < reduxWs.GetLanguageCount(); ++i) allLangs.push_back(i);
+
+        const fs::path compileOut = tmpDir / "redux_compiled";
+        mex::LocCompileReport rep;
+        EXPECT_TRUE(reduxWs.CompileLanguages(compileOut, allLangs, false, rep));
+        const auto t3 = std::chrono::steady_clock::now();
+        EXPECT_TRUE(rep.ok);
+        EXPECT_EQ(rep.files.size(), 10u);
+
+        // Reload compiled folder and verify exact row count + new edited entry!
+        mex::LocalizationWorkspace reloaded;
+        EXPECT_TRUE(reloaded.LoadFromDiskFolder(compileOut));
+        EXPECT_EQ(reloaded.GetLanguageCount(), 10u);
+        EXPECT_EQ(reloaded.GetRowCount(), reduxWs.GetRowCount());
+        EXPECT_EQ(reloaded.GetRow(newRowIdx).values[scast<size_t>(reloaded.FindLanguageByCode("ru"))],
+                  L"Тест многоязычной сборки Ёжик");
+        EXPECT_EQ(reloaded.GetRow(newRowIdx).values[scast<size_t>(reloaded.FindLanguageByCode("us"))],
+                  L"Multi-language compile test");
+
+        const auto loadMs = std::chrono::duration_cast<std::chrono::milliseconds>(t1 - t0).count();
+        const auto filtMs = std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count();
+        const auto compMs = std::chrono::duration_cast<std::chrono::milliseconds>(t3 - t2).count();
+        std::cout << "    Redux 10-lang (" << reduxWs.GetRowCount() << " x 10 = "
+                  << (reduxWs.GetRowCount() * 10) << " cells): load=" << loadMs
+                  << "ms, filter('артём'->" << filtered.size() << ")=" << filtMs
+                  << "ms, batch-compile-10=" << compMs << "ms" << std::endl;
+    }
+
+    fs::remove_all(tmpDir, ec);
+    return true;
+}
+
+static bool TestLocalizationEditExportIntegrityAndEdgeCases() {
+    const fs::path tmpDir = fs::temp_directory_path() / "metroex_loc_edge_integrity_test";
+    std::error_code ec;
+    fs::remove_all(tmpDir, ec);
+    fs::create_directories(tmpDir, ec);
+
+    // 1. Full mutation matrix + Undo/Redo invariants after AddLanguage + 1x1 multi-cell fill + Delete-all Undo
+    {
+        const fs::path baseDir = tmpDir / "base";
+        fs::create_directories(baseDir, ec);
+        {
+            MetroLocalization ru, us;
+            ru.AddEntry("k_one",   L"Один %d");
+            ru.AddEntry("k_two",   L"Два слова");
+            ru.AddEntry("k_three", L"Три строки\nВторая линия");
+            ru.AddEntry("k_keep",  L"Нетронутая строка");
+            us.AddEntry("k_one",   L"One %d");
+            us.AddEntry("k_two",   L"Two words");
+            us.AddEntry("k_three", L"Three lines\nSecond line");
+            us.AddEntry("k_keep",  L"Untouched line");
+            EXPECT_TRUE(ru.Save(baseDir / "stable_ru.lng", true));
+            EXPECT_TRUE(us.Save(baseDir / "stable_us.lng", true));
+        }
+
+        mex::LocalizationWorkspace ws;
+        EXPECT_TRUE(ws.LoadFromDiskFolder(baseDir));
+        const int ruIdx = ws.FindLanguageByCode("ru");
+        const int usIdx = ws.FindLanguageByCode("us");
+        EXPECT_TRUE(ruIdx >= 0 && usIdx >= 0);
+
+        // Edit key + value, duplicate row, delete row, then AddLanguage("ua") and verify old undo steps still apply safely!
+        EXPECT_TRUE(ws.SetCell(0, 0, L"k_one_renamed"));
+        EXPECT_TRUE(ws.SetCell(0, ruIdx + 1, L"Один Ёжик %d"));
+        MyArray<size_t> dupRows = ws.DuplicateRows({ 1 });
+        EXPECT_EQ(dupRows.size(), 1u);
+        EXPECT_EQ(ws.GetRowCount(), 5u);
+        EXPECT_EQ(ws.GetRow(dupRows[0]).key, "k_two_copy");
+        EXPECT_EQ(ws.DeleteRows({ 2 }), 1u); // delete duplicated k_two_copy
+        EXPECT_EQ(ws.GetRowCount(), 4u);
+
+        // Add new language AFTER edits/deletions exist on undo stack!
+        const int uaIdx = ws.AddLanguage("ua", "stable_ua.lng");
+        EXPECT_EQ(uaIdx, 2);
+        EXPECT_EQ(ws.GetLanguageCount(), 3u);
+        EXPECT_TRUE(ws.SetCell(0, uaIdx + 1, L"Один Їжак %d"));
+
+        // Undo across AddLanguage boundary -> must restore deleted row with 3 values safely!
+        EXPECT_TRUE(ws.Undo()); // undo UA cell edit
+        EXPECT_TRUE(ws.Undo()); // undo delete k_two_copy
+        EXPECT_EQ(ws.GetRowCount(), 5u);
+        EXPECT_EQ(ws.GetRow(2).values.size(), 3u);
+        EXPECT_EQ(ws.GetRow(2).key, "k_two_copy");
+        EXPECT_TRUE(ws.Redo()); // redo delete k_two_copy
+        EXPECT_TRUE(ws.Redo()); // redo UA cell edit
+        EXPECT_EQ(ws.GetRow(0).values[uaIdx], L"Один Їжак %d");
+
+        // 1x1 TSV paste onto multi-cell selection fills ALL selected cells (Excel fill)
+        MyArray<mex::LocCellCoord> multiSel = {
+            mex::LocCellCoord{ 1, uaIdx + 1 },
+            mex::LocCellCoord{ 2, uaIdx + 1 },
+            mex::LocCellCoord{ 3, uaIdx + 1 }
+        };
+        const MyArray<int> visCols = { 0, ruIdx + 1, usIdx + 1, uaIdx + 1 };
+        const mex::LocPasteResult fillRes = ws.ApplyTsvPaste(1, visCols, 3, L"Заповнено є/ґ", true, &multiSel);
+        EXPECT_EQ(fillRes.cellsChanged, 3u);
+        EXPECT_EQ(ws.GetRow(1).values[uaIdx], L"Заповнено є/ґ");
+        EXPECT_EQ(ws.GetRow(3).values[uaIdx], L"Заповнено є/ґ");
+
+        // Find & Replace: wholeWord + matchCase on Cyrillic & Latin, plus invalid regex safety
+        mex::LocFindReplaceOptions badRx;
+        badRx.findText = L"[unclosed(";
+        badRx.useRegex = true;
+        EXPECT_EQ(ws.FindMatches(badRx).size(), 0u);
+        EXPECT_EQ(ws.ReplaceMatches(badRx), 0u);
+
+        mex::LocFindReplaceOptions wholeOpts;
+        wholeOpts.findText = L"words";
+        wholeOpts.replaceText = L"WORDS_REPLACED";
+        wholeOpts.matchCase = true;
+        wholeOpts.wholeWord = true;
+        wholeOpts.targetCol = usIdx + 1;
+        EXPECT_EQ(ws.ReplaceMatches(wholeOpts), 1u);
+        EXPECT_EQ(ws.GetRow(1).values[usIdx], L"Two WORDS_REPLACED");
+
+        // Delete ALL rows and Undo -> restores every row cleanly!
+        EXPECT_EQ(ws.DeleteRows({ 0, 1, 2, 3 }), 4u);
+        EXPECT_EQ(ws.GetRowCount(), 0u);
+        EXPECT_TRUE(ws.Undo());
+        EXPECT_EQ(ws.GetRowCount(), 4u);
+        EXPECT_EQ(ws.GetRow(3).values[ruIdx], L"Нетронутая строка");
+
+        // Compile all 3 languages (RU, US, UA), then modify 1 string and re-compile with createBackups=true!
+        const fs::path outDir = tmpDir / "compiled";
+        mex::LocCompileReport rep1;
+        EXPECT_TRUE(ws.CompileLanguages(outDir, { 0, 1, 2 }, false, rep1));
+        EXPECT_TRUE(rep1.ok && rep1.files.size() == 3u && rep1.backupDir.empty());
+
+        // Snapshot bytes before 2nd compile
+        std::ifstream fOrig(outDir / "stable_ru.lng", std::ios::binary);
+        BytesArray ruBytesBefore((std::istreambuf_iterator<char>(fOrig)), std::istreambuf_iterator<char>());
+        fOrig.close();
+
+        EXPECT_TRUE(ws.SetCell(1, ruIdx + 1, L"Два новых слова после бэкапа"));
+        mex::LocCompileReport rep2;
+        EXPECT_TRUE(ws.CompileLanguages(outDir, { 0, 1, 2 }, true, rep2));
+        EXPECT_TRUE(rep2.ok && !rep2.backupDir.empty() && fs::exists(rep2.backupDir / "stable_ru.lng", ec));
+
+        // Verify backup file is byte-for-byte identical to pre-overwrite stable_ru.lng!
+        std::ifstream fBak(rep2.backupDir / "stable_ru.lng", std::ios::binary);
+        BytesArray ruBytesBackup((std::istreambuf_iterator<char>(fBak)), std::istreambuf_iterator<char>());
+        fBak.close();
+        EXPECT_EQ(ruBytesBackup, ruBytesBefore);
+
+        // Verify newly compiled stable_ru.lng and stable_ua.lng decode exact edits while untouched row is intact!
+        MetroLocalization checkRu, checkUa;
+        EXPECT_TRUE(checkRu.LoadFromFile(outDir / "stable_ru.lng"));
+        EXPECT_TRUE(checkUa.LoadFromFile(outDir / "stable_ua.lng"));
+        EXPECT_EQ(checkRu.GetNumStrings(), 4u);
+        EXPECT_EQ(checkRu.GetKey(0), "k_one_renamed");
+        EXPECT_EQ(checkRu.GetValue(0), L"Один Ёжик %d");
+        EXPECT_EQ(checkRu.GetValue(1), L"Два новых слова после бэкапа");
+        EXPECT_EQ(checkRu.GetValue(2), L"Три строки\nВторая линия");
+        EXPECT_EQ(checkRu.GetValue(3), L"Нетронутая строка");
+        EXPECT_EQ(checkUa.GetValue(0), L"Один Їжак %d");
+        EXPECT_EQ(checkUa.GetValue(3), L"Заповнено є/ґ");
+
+        // Verify Legacy ToolsService::ConvertLocalizationXmlToLng still works (including stripped charmap XML!)
+        const fs::path xmlOut = tmpDir / "legacy_ua.xml";
+        EXPECT_TRUE(ws.ExportExcel2003Xml(xmlOut, scast<size_t>(uaIdx)));
+        // Strip <ss:MetroCharmap> to simulate edited Excel file
+        {
+            std::ifstream xi(xmlOut, std::ios::binary);
+            CharString xs((std::istreambuf_iterator<char>(xi)), std::istreambuf_iterator<char>());
+            xi.close();
+            const size_t s0 = xs.find("<ss:MetroCharmap>");
+            const size_t s1 = xs.find("</ss:MetroCharmap>");
+            EXPECT_TRUE(s0 != CharString::npos && s1 != CharString::npos);
+            xs.erase(s0, (s1 + 18) - s0);
+            std::ofstream xo(xmlOut, std::ios::binary | std::ios::trunc);
+            xo.write(xs.data(), scast<std::streamsize>(xs.size()));
+        }
+        const fs::path legacyLngOut = tmpDir / "legacy_ua.lng";
+        const mex::ToolResult tr = mex::ToolsService::ConvertLocalizationXmlToLng(xmlOut, legacyLngOut);
+        EXPECT_TRUE(tr.ok);
+        MetroLocalization legacyReload;
+        EXPECT_TRUE(legacyReload.LoadFromFile(legacyLngOut));
+        EXPECT_EQ(legacyReload.GetNumStrings(), 4u);
+        EXPECT_EQ(legacyReload.GetValue(0), L"Один Їжак %d");
+
+        // Flat JSON dict import format: { "k_keep": { "ru": "Из плоского JSON", "us": "From flat JSON" } }
+        const fs::path flatJson = tmpDir / "flat.json";
+        {
+            std::ofstream jf(flatJson, std::ios::binary);
+            const CharString j = "{\n  \"k_keep\": { \"ru\": \"Из плоского JSON\", \"us\": \"From flat JSON\" }\n}\n";
+            jf.write(j.data(), scast<std::streamsize>(j.size()));
+        }
+        const mex::LocSourceImportResult flatRes = ws.ImportJson(flatJson, false, false);
+        EXPECT_TRUE(flatRes.ok && flatRes.rowsUpdated == 1u);
+        EXPECT_EQ(ws.GetRow(3).values[ruIdx], L"Из плоского JSON");
+        EXPECT_EQ(ws.GetRow(3).values[usIdx], L"From flat JSON");
+    }
+
+    // 2. Corrupt / truncated inputs must fail cleanly without crashing
+    {
+        const fs::path badLng = tmpDir / "truncated.lng";
+        {
+            std::ofstream bf(badLng, std::ios::binary);
+            const uint8_t garbage[] = { 1, 0, 0, 0, 100, 0, 0, 0, 0x20, 0x00 }; // claims 100 bytes, only 2 present
+            bf.write(rcast<const char*>(garbage), sizeof(garbage));
+        }
+        MetroLocalization badLoc;
+        EXPECT_TRUE(!badLoc.LoadFromFile(badLng));
+
+        mex::LocalizationWorkspace badWs;
+        EXPECT_TRUE(!badWs.LoadSingleLngFile(badLng));
+        const fs::path badJson = tmpDir / "bad.json";
+        {
+            std::ofstream jf(badJson, std::ios::binary);
+            jf << "{ broken json";
+        }
+        EXPECT_TRUE(!badWs.ImportJson(badJson).ok);
+    }
+
+    std::cout << "    Localization edit/export integrity, backups, flat JSON, legacy XML->LNG, and corrupt-input guards OK" << std::endl;
+    fs::remove_all(tmpDir, ec);
+    return true;
+}
+
 int main() {
     std::cout << "=== MetroEX Native Core Unit & Round-Trip Tests ===" << std::endl;
     RunTest("TestHashingAndBitsets", TestHashingAndBitsets);
@@ -7506,6 +8004,8 @@ int main() {
     RunTest("TestBlenderNlaCleanCurvesSharedLibraryAndBatchFaceFx", TestBlenderNlaCleanCurvesSharedLibraryAndBatchFaceFx);
     RunTest("TestSingleModelAttachmentsAndAdvancedAudioWavDsp", TestSingleModelAttachmentsAndAdvancedAudioWavDsp);
     RunTest("TestStaticExportV21CollisionSkipPbrProgressAndAudit", TestStaticExportV21CollisionSkipPbrProgressAndAudit);
+    RunTest("TestLocalizationMultiLangWorkspaceAndTwoByteLng", TestLocalizationMultiLangWorkspaceAndTwoByteLng);
+    RunTest("TestLocalizationEditExportIntegrityAndEdgeCases", TestLocalizationEditExportIntegrityAndEdgeCases);
 
     mex::AppSession::Get().Close();
     std::cout << "\nSummary: " << (gTestsRun - gTestsFailed) << "/" << gTestsRun << " passed." << std::endl;

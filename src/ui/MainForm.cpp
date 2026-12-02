@@ -39,6 +39,7 @@
 #include "ui/tools/DlgConvertTextures.h"
 #include "ui/tools/DlgCreateArchive.h"
 #include "ui/tools/DlgRepairLegacyMotions.h"
+#include "core/LocalizationWorkspace.h"
 #include "ui/UIHelpers.h"
 #include "ui/WaveOutAudioEngine.h"
 #include "mcp/McpHostBridge.h"
@@ -827,6 +828,7 @@ namespace MetroEX {
         this->pnlViewers->Controls->Add(mLocalizationPanel);
         mLocalizationPanel->Dock = DockStyle::Fill;
         mLocalizationPanel->Name = L"mLocalizationPanel";
+        mLocalizationPanel->OpenInEditorRequested += gcnew System::Action(this, &MainForm::mLocalizationPanel_OpenInEditorRequested);
 
         mTextPreviewPanel = gcnew TextPreviewPanel();
         this->pnlViewers->Controls->Add(mTextPreviewPanel);
@@ -8755,6 +8757,9 @@ namespace MetroEX {
             if (ctrl == nullptr && mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed) {
                 ctrl = FindControlRecursive(mMcpPreviewDialog, target);
             }
+            if (ctrl == nullptr && mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed) {
+                ctrl = FindControlRecursive(mDlgLocalizationEditor, target);
+            }
             if (ctrl == nullptr && mDlgModelInfo && !mDlgModelInfo->IsDisposed) {
                 ctrl = FindControlRecursive(mDlgModelInfo, target);
             }
@@ -8856,6 +8861,17 @@ namespace MetroEX {
                 }
                 if (attDlg != nullptr && !attDlg->IsDisposed && attDlg->GetLayersMenu() != nullptr) {
                     tsItem = FindToolStripItemRecursive(attDlg->GetLayersMenu()->Items, target);
+                }
+            }
+            if (tsItem == nullptr) {
+                DlgLocalizationEditor^ locDlg = dynamic_cast<DlgLocalizationEditor^>(mMcpPreviewDialog);
+                if (locDlg == nullptr || locDlg->IsDisposed) {
+                    locDlg = mDlgLocalizationEditor;
+                }
+                if (locDlg != nullptr && !locDlg->IsDisposed) {
+                    if (locDlg->GetOpenMenu() != nullptr) tsItem = FindToolStripItemRecursive(locDlg->GetOpenMenu()->Items, target);
+                    if (tsItem == nullptr && locDlg->GetSourceMenu() != nullptr) tsItem = FindToolStripItemRecursive(locDlg->GetSourceMenu()->Items, target);
+                    if (tsItem == nullptr && locDlg->GetGridMenu() != nullptr) tsItem = FindToolStripItemRecursive(locDlg->GetGridMenu()->Items, target);
                 }
             }
             if (tsItem != nullptr) {
@@ -9032,6 +9048,9 @@ namespace MetroEX {
             }
             if (ctrl == nullptr && mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed) {
                 ctrl = FindControlRecursive(mMcpPreviewDialog, target);
+            }
+            if (ctrl == nullptr && mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed) {
+                ctrl = FindControlRecursive(mDlgLocalizationEditor, target);
             }
             if (ctrl == nullptr && mDlgModelInfo && !mDlgModelInfo->IsDisposed) {
                 ctrl = FindControlRecursive(mDlgModelInfo, target);
@@ -9457,6 +9476,13 @@ namespace MetroEX {
             if (mCtxVpShading)  mCtxVpShading->Close();
             if (mCtxVpOverlays) mCtxVpOverlays->Close();
             if (mCtxVpRig)      mCtxVpRig->Close();
+            DlgLocalizationEditor^ locDlgClose = dynamic_cast<DlgLocalizationEditor^>(mMcpPreviewDialog);
+            if (locDlgClose == nullptr || locDlgClose->IsDisposed) locDlgClose = mDlgLocalizationEditor;
+            if (locDlgClose != nullptr && !locDlgClose->IsDisposed) {
+                if (locDlgClose->GetOpenMenu())   locDlgClose->GetOpenMenu()->Close();
+                if (locDlgClose->GetSourceMenu()) locDlgClose->GetSourceMenu()->Close();
+                if (locDlgClose->GetGridMenu())   locDlgClose->GetGridMenu()->Close();
+            }
             cli::array<String^>^ comboNames = gcnew cli::array<String^>(12) {
                 L"lstLods", L"cmbPartitionMode", L"cmbFaceBase", L"cmbMotionCategory", L"cmbMotionGen",
                 L"cmbFaceFXLang", L"cmbSparklineMetric", L"cmbImgMip", L"cmbVpFacePreset", L"cmbVpAlphaMode",
@@ -9477,13 +9503,21 @@ namespace MetroEX {
 
         if (act == L"open_dialog") {
             if (mActiveAttachDialog && !mActiveAttachDialog->IsDisposed) {
-            mActiveAttachDialog->Close();
-            mActiveAttachDialog = nullptr;
-        }
-        if (mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed) {
+                mActiveAttachDialog->Close();
+                mActiveAttachDialog = nullptr;
+            }
+            if (mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed) {
+                if (DlgLocalizationEditor^ le = dynamic_cast<DlgLocalizationEditor^>(mMcpPreviewDialog)) {
+                    le->MarkCleanForClose();
+                }
                 mMcpPreviewDialog->Close();
                 delete mMcpPreviewDialog;
                 mMcpPreviewDialog = nullptr;
+            }
+            if (mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed) {
+                mDlgLocalizationEditor->MarkCleanForClose();
+                mDlgLocalizationEditor->Close();
+                mDlgLocalizationEditor = nullptr;
             }
             String^ dlgName = (target == nullptr) ? L"" : target->ToLowerInvariant();
             if (dlgName == L"settings") {
@@ -9578,6 +9612,14 @@ namespace MetroEX {
                 dlg->PatchOverlayUpdated += gcnew System::Action(this, &MainForm::OnRepairDialogOverlayUpdated);
                 dlg->Show(this);
                 mMcpPreviewDialog = dlg;
+            } else if (dlgName == L"localization_editor") {
+                DlgLocalizationEditor^ dlg = gcnew DlgLocalizationEditor();
+                dlg->Icon = this->Icon;
+                dlg->Show(this);
+                if (!MetroFileSystem::Get().Empty()) {
+                    dlg->LoadFromActiveVfs(nullptr, nullptr, value);
+                }
+                mMcpPreviewDialog = dlg;
             } else if (dlgName == L"convert_textures") {
                 DlgConvertTextures^ dlg = gcnew DlgConvertTextures();
                 dlg->Icon = this->Icon;
@@ -9655,15 +9697,37 @@ namespace MetroEX {
             return ToNetString(jb.Str());
         }
 
+        if (act == L"loc_editor") {
+            DlgLocalizationEditor^ locDlg = dynamic_cast<DlgLocalizationEditor^>(mMcpPreviewDialog);
+            if (locDlg == nullptr || locDlg->IsDisposed) {
+                locDlg = mDlgLocalizationEditor;
+            }
+            if (locDlg == nullptr || locDlg->IsDisposed) {
+                jb.KVBool("ok", false);
+                jb.KVString("error", "Localization Editor dialog is not currently open.");
+                jb.EndObject();
+                return ToNetString(jb.Str());
+            }
+            return locDlg->ExecuteAutomationCommandJson(target, value);
+        }
+
         if (act == L"close_dialog") {
             if (mActiveAttachDialog && !mActiveAttachDialog->IsDisposed) {
-            mActiveAttachDialog->Close();
-            mActiveAttachDialog = nullptr;
-        }
-        if (mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed) {
+                mActiveAttachDialog->Close();
+                mActiveAttachDialog = nullptr;
+            }
+            if (mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed) {
+                if (DlgLocalizationEditor^ le = dynamic_cast<DlgLocalizationEditor^>(mMcpPreviewDialog)) {
+                    le->MarkCleanForClose();
+                }
                 mMcpPreviewDialog->Close();
                 delete mMcpPreviewDialog;
                 mMcpPreviewDialog = nullptr;
+            }
+            if (mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed) {
+                mDlgLocalizationEditor->MarkCleanForClose();
+                mDlgLocalizationEditor->Close();
+                mDlgLocalizationEditor = nullptr;
             }
             if (mDlgModelInfo && !mDlgModelInfo->IsDisposed) {
                 mDlgModelInfo->Close();
@@ -9691,11 +9755,7 @@ namespace MetroEX {
             return mImagePanel ? mImagePanel->CaptureImagePng() : nullptr;
         }
         if (t == L"dialog") {
-            Form^ dlg = (mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed && mMcpPreviewDialog->Visible)
-                ? mMcpPreviewDialog
-                : ((mActiveAttachDialog && !mActiveAttachDialog->IsDisposed && mActiveAttachDialog->Visible)
-                    ? mActiveAttachDialog
-                    : ((mDlgModelInfo && !mDlgModelInfo->IsDisposed && mDlgModelInfo->Visible) ? static_cast<Form^>(mDlgModelInfo) : nullptr));
+            Form^ dlg = this->GetActiveDialogForm();
             if (dlg == nullptr || dlg->Width <= 0 || dlg->Height <= 0) {
                 return nullptr;
             }
@@ -9707,6 +9767,11 @@ namespace MetroEX {
             }
             if (DlgSettings^ setDlg = dynamic_cast<DlgSettings^>(dlg)) {
                 CompositeControlIfVisible(setDlg->GetTexBumpHelpOverlay(), dlg, dlgBmp);
+            }
+            if (DlgLocalizationEditor^ locDlg = dynamic_cast<DlgLocalizationEditor^>(dlg)) {
+                CompositeControlIfVisible(locDlg->GetOpenMenu(), dlg, dlgBmp);
+                CompositeControlIfVisible(locDlg->GetSourceMenu(), dlg, dlgBmp);
+                CompositeControlIfVisible(locDlg->GetGridMenu(), dlg, dlgBmp);
             }
             CompositeOpenComboBoxesRecursive(dlg, dlg, dlgBmp);
             System::IO::MemoryStream^ ms = gcnew System::IO::MemoryStream();
@@ -9892,6 +9957,9 @@ namespace MetroEX {
         }
         if (this->texturesConverterToolStripMenuItem) {
             this->texturesConverterToolStripMenuItem->Text = UiT(L"Textures converter (Legacy)...", L"Конвертер текстур (Legacy)...");
+        }
+        if (this->localizationEditorToolStripMenuItem) {
+            this->localizationEditorToolStripMenuItem->Text = UiT(L"Localization Editor (Multi-Lang)...", L"Редактор локализации (Multi-Lang)...");
         }
         if (this->localizationConversionToolStripMenuItem) {
             this->localizationConversionToolStripMenuItem->Text = UiT(L"Localization conversion (Legacy)...", L"Конвертер локализации (Legacy)...");
@@ -10142,6 +10210,9 @@ namespace MetroEX {
         if (mLogConsolePanel)         mLogConsolePanel->ApplyLocalization();
         if (mDlgModelInfo && !mDlgModelInfo->IsDisposed) {
             mDlgModelInfo->ApplyLocalization();
+        }
+        if (mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed) {
+            mDlgLocalizationEditor->ApplyLocalization();
         }
         this->UpdateWelcomeDashboard();
         this->RefreshRecentArchivesUi();
@@ -11479,7 +11550,10 @@ namespace MetroEX {
         this->SwitchViewPanel(PanelType::Localization);
         this->SwitchInfoPanel(PanelType::Localization);
 
-        MemStream stream = MetroFileSystem::Get().OpenFileStream(file);
+        const MetroFileSystem& mfs = MetroFileSystem::Get();
+        mCurrentLocFileName = ToNetString(mfs.GetName(file));
+
+        MemStream stream = mfs.OpenFileStream(file);
         if (stream) {
             MetroLocalization loc;
             if (loc.LoadFromData(stream)) {
@@ -12507,6 +12581,50 @@ namespace MetroEX {
 
     void MainForm::repairLegacyMotionsToolStripMenuItem_Click(System::Object^, System::EventArgs^) {
         this->OpenLegacyMotionRepairDialog();
+    }
+
+    void MainForm::OpenLocalizationEditorDialog(String^ focusLangCode, String^ focusKey, String^ initialSearch) {
+        if (mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed) {
+            if (mDlgLocalizationEditor->WindowState == FormWindowState::Minimized) {
+                mDlgLocalizationEditor->WindowState = FormWindowState::Normal;
+            }
+            mDlgLocalizationEditor->BringToFront();
+            mDlgLocalizationEditor->Activate();
+            if (!String::IsNullOrEmpty(focusLangCode) || !String::IsNullOrEmpty(focusKey)) {
+                mDlgLocalizationEditor->FocusLanguageAndKey(focusLangCode, focusKey);
+            }
+            return;
+        }
+
+        mDlgLocalizationEditor = gcnew DlgLocalizationEditor();
+        mDlgLocalizationEditor->Icon = this->Icon;
+        mDlgLocalizationEditor->FormClosed += gcnew FormClosedEventHandler(this, &MainForm::OnDlgLocalizationEditor_Closed);
+        mDlgLocalizationEditor->Show(this);
+
+        if (!MetroFileSystem::Get().Empty()) {
+            mDlgLocalizationEditor->LoadFromActiveVfs(focusLangCode, focusKey, initialSearch);
+        }
+    }
+
+    void MainForm::localizationEditorToolStripMenuItem_Click(System::Object^, System::EventArgs^) {
+        this->OpenLocalizationEditorDialog(nullptr, nullptr, nullptr);
+    }
+
+    void MainForm::mLocalizationPanel_OpenInEditorRequested() {
+        String^ focusLang = nullptr;
+        if (!String::IsNullOrEmpty(mCurrentLocFileName)) {
+            const CharString code = mex::LocalizationWorkspace::ExtractLanguageCodeFromFileName(NetToCharStr(mCurrentLocFileName));
+            if (!code.empty()) {
+                focusLang = ToNetString(code);
+            }
+        }
+        String^ selKey = (mLocalizationPanel != nullptr) ? mLocalizationPanel->SelectedKey : nullptr;
+        String^ query  = (mLocalizationPanel != nullptr) ? mLocalizationPanel->SearchQuery : nullptr;
+        this->OpenLocalizationEditorDialog(focusLang, selKey, query);
+    }
+
+    void MainForm::OnDlgLocalizationEditor_Closed(System::Object^, System::Windows::Forms::FormClosedEventArgs^) {
+        mDlgLocalizationEditor = nullptr;
     }
 
     void MainForm::usePatchedMotionsToolStripMenuItem_Click(System::Object^, System::EventArgs^) {

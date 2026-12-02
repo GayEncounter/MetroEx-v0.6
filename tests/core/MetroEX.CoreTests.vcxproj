@@ -91,6 +91,7 @@
     <ClCompile Include="..\..\src\core\ExtractionService.cpp" />
     <ClCompile Include="..\..\src\core\FbxWorkerPool.cpp" />
     <ClCompile Include="..\..\src\core\LegacyMotionRepair.cpp" />
+    <ClCompile Include="..\..\src\core\LocalizationWorkspace.cpp" />
     <ClCompile Include="..\..\src\core\SceneExport.cpp" />
     <ClCompile Include="..\..\src\core\TelemetryLog.cpp" />
     <ClCompile Include="..\..\src\core\ToolsService.cpp" />

@@ -14,6 +14,7 @@
 #include "TextPreviewPanel.h"
 #include "DlgModelInfo.h"
 #include "DlgExportProgress.h"
+#include "tools/DlgLocalizationEditor.h"
 
 class MetroConfigsDatabase;
 
@@ -72,6 +73,8 @@ namespace MetroEX {
             mRenderPanel = nullptr;
             mSoundPanel = nullptr;
             mLocalizationPanel = nullptr;
+            mDlgLocalizationEditor = nullptr;
+            mCurrentLocFileName = String::Empty;
             mTextPreviewPanel = nullptr;
             mSelectedSubFileOffset = kInvalidValue;
             mSelectedSubFileLength = kInvalidValue;
@@ -330,6 +333,8 @@ namespace MetroEX {
         MetroEX::RenderPanel^               mRenderPanel;
         MetroEX::SoundPanel^                mSoundPanel;
         MetroEX::LocalizationPanel^         mLocalizationPanel;
+        MetroEX::DlgLocalizationEditor^     mDlgLocalizationEditor;
+        String^                             mCurrentLocFileName;
         MetroEX::TextPreviewPanel^          mTextPreviewPanel;
         size_t                              mSelectedSubFileOffset;
         size_t                              mSelectedSubFileLength;
@@ -581,6 +586,7 @@ namespace MetroEX {
         System::Windows::Forms::ToolStripDropDownButton^ toolStripSplitButton1;
         System::Windows::Forms::ToolStripMenuItem^      texturesConverterToolStripMenuItem;
         System::Windows::Forms::ToolStripMenuItem^      archiveToolToolStripMenuItem;
+        System::Windows::Forms::ToolStripMenuItem^      localizationEditorToolStripMenuItem;
         System::Windows::Forms::ToolStripMenuItem^      localizationConversionToolStripMenuItem;
         System::Windows::Forms::ToolStripSeparator^     toolStripSeparator5;
         System::Windows::Forms::ToolStripSeparator^     toolStripSeparatorLegacyMotions;
@@ -655,6 +661,7 @@ namespace MetroEX {
             this->toolBtnTexturesDatabase = (gcnew System::Windows::Forms::ToolStripButton());
             this->toolStripSplitButton1 = (gcnew System::Windows::Forms::ToolStripDropDownButton());
             this->texturesConverterToolStripMenuItem = (gcnew System::Windows::Forms::ToolStripMenuItem());
+            this->localizationEditorToolStripMenuItem = (gcnew System::Windows::Forms::ToolStripMenuItem());
             this->localizationConversionToolStripMenuItem = (gcnew System::Windows::Forms::ToolStripMenuItem());
             this->toolStripSeparator5 = (gcnew System::Windows::Forms::ToolStripSeparator());
             this->archiveToolToolStripMenuItem = (gcnew System::Windows::Forms::ToolStripMenuItem());
@@ -953,7 +960,8 @@ namespace MetroEX {
 
             this->toolStripSplitButton1->DisplayStyle = ToolStripItemDisplayStyle::ImageAndText;
             this->toolStripSplitButton1->ShowDropDownArrow = false;
-            this->toolStripSplitButton1->DropDownItems->AddRange(gcnew cli::array< ToolStripItem^ >(7) {
+            this->toolStripSplitButton1->DropDownItems->AddRange(gcnew cli::array< ToolStripItem^ >(8) {
+                this->localizationEditorToolStripMenuItem,
                 this->texturesConverterToolStripMenuItem, this->localizationConversionToolStripMenuItem,
                 this->toolStripSeparator5, this->archiveToolToolStripMenuItem,
                 this->toolStripSeparatorLegacyMotions, this->repairLegacyMotionsToolStripMenuItem,
@@ -963,6 +971,10 @@ namespace MetroEX {
                 MetroEXControls::MetroIconKind::Tools, 16, MetroEXControls::MetroTheme::TextPrimary);
             this->toolStripSplitButton1->Name = L"toolStripSplitButton1";
             this->toolStripSplitButton1->Text = L"Tools";
+
+            this->localizationEditorToolStripMenuItem->Name = L"localizationEditorToolStripMenuItem";
+            this->localizationEditorToolStripMenuItem->Text = L"Localization Editor (Multi-Lang)...";
+            this->localizationEditorToolStripMenuItem->Click += gcnew EventHandler(this, &MainForm::localizationEditorToolStripMenuItem_Click);
 
             this->texturesConverterToolStripMenuItem->Name = L"texturesConverterToolStripMenuItem";
             this->texturesConverterToolStripMenuItem->Text = L"Textures converter (Legacy)...";
@@ -1372,7 +1384,10 @@ namespace MetroEX {
         // tools
         void archiveToolToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e);
         void texturesConverterToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e);
+        void localizationEditorToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e);
         void localizationConversionToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e);
+        void mLocalizationPanel_OpenInEditorRequested();
+        void OnDlgLocalizationEditor_Closed(System::Object^ sender, System::Windows::Forms::FormClosedEventArgs^ e);
         void repairLegacyMotionsToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e);
         void usePatchedMotionsToolStripMenuItem_Click(System::Object^ sender, System::EventArgs^ e);
         void toolBtnTexturesDatabase_Click(System::Object^ sender, System::EventArgs^ e);
@@ -1403,6 +1418,7 @@ namespace MetroEX {
         System::Windows::Forms::Form^ GetActiveDialogForm() {
             if (mMcpPreviewDialog && !mMcpPreviewDialog->IsDisposed && mMcpPreviewDialog->Visible) return mMcpPreviewDialog;
             if (mActiveAttachDialog && !mActiveAttachDialog->IsDisposed && mActiveAttachDialog->Visible) return mActiveAttachDialog;
+            if (mDlgLocalizationEditor && !mDlgLocalizationEditor->IsDisposed && mDlgLocalizationEditor->Visible) return static_cast<System::Windows::Forms::Form^>(mDlgLocalizationEditor);
             if (mDlgModelInfo && !mDlgModelInfo->IsDisposed && mDlgModelInfo->Visible) return static_cast<System::Windows::Forms::Form^>(mDlgModelInfo);
             return nullptr;
         }
@@ -1442,6 +1458,7 @@ namespace MetroEX {
         bool GetViewerUsePatchedMotions();
         void RefreshLegacyPatchOverlayUi();
         void OpenLegacyMotionRepairDialog();
+        void OpenLocalizationEditorDialog(String^ focusLangCode, String^ focusKey, String^ initialSearch);
         String^ GetViewerFaceBaseModeName();
         String^ GetViewerMotionCategoryName();
         String^ GetViewerMotionGenerationName();

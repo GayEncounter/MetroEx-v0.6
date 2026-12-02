@@ -121,6 +121,9 @@
     <ClCompile Include="src\ui\tools\DlgCreateArchive.cpp">
       <Filter>src\ui\tools</Filter>
     </ClCompile>
+    <ClCompile Include="src\ui\tools\DlgLocalizationEditor.cpp">
+      <Filter>src\ui\tools</Filter>
+    </ClCompile>
     <ClCompile Include="src\ui\tools\DlgRepairLegacyMotions.cpp">
       <Filter>src\ui\tools</Filter>
     </ClCompile>
@@ -149,6 +152,9 @@
       <Filter>src</Filter>
     </ClCompile>
     <ClCompile Include="src\core\LegacyMotionRepair.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\core\LocalizationWorkspace.cpp">
       <Filter>src</Filter>
     </ClCompile>
   </ItemGroup>
@@ -285,6 +291,9 @@
     <ClInclude Include="src\ui\tools\DlgCreateArchive.h">
       <Filter>src\ui\tools</Filter>
     </ClInclude>
+    <ClInclude Include="src\ui\tools\DlgLocalizationEditor.h">
+      <Filter>src\ui\tools</Filter>
+    </ClInclude>
     <ClInclude Include="src\mex_settings.h">
       <Filter>src</Filter>
     </ClInclude>
@@ -307,6 +316,9 @@
       <Filter>src\ui</Filter>
     </ClInclude>
     <ClInclude Include="src\core\AnimationAnalyzer.h">
+      <Filter>src</Filter>
+    </ClInclude>
+    <ClInclude Include="src\core\LocalizationWorkspace.h">
       <Filter>src</Filter>
     </ClInclude>
   </ItemGroup>

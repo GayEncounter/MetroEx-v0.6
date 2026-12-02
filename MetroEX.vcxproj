@@ -138,6 +138,7 @@
     <ClCompile Include="src\core\ExtractionService.cpp" />
     <ClCompile Include="src\core\FbxWorkerPool.cpp" />
     <ClCompile Include="src\core\LegacyMotionRepair.cpp" />
+    <ClCompile Include="src\core\LocalizationWorkspace.cpp" />
     <ClCompile Include="src\core\SceneExport.cpp" />
     <ClCompile Include="src\core\TelemetryLog.cpp" />
     <ClCompile Include="src\core\ToolsService.cpp" />
@@ -192,6 +193,7 @@
     <ClCompile Include="src\ui\TexturesDatabaseViewer.cpp" />
     <ClCompile Include="src\ui\tools\DlgConvertTextures.cpp" />
     <ClCompile Include="src\ui\tools\DlgCreateArchive.cpp" />
+    <ClCompile Include="src\ui\tools\DlgLocalizationEditor.cpp" />
     <ClCompile Include="src\ui\tools\DlgRepairLegacyMotions.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -208,6 +210,7 @@
     <ClInclude Include="src\core\ExtractionService.h" />
     <ClInclude Include="src\core\FbxWorkerPool.h" />
     <ClInclude Include="src\core\LegacyMotionRepair.h" />
+    <ClInclude Include="src\core\LocalizationWorkspace.h" />
     <ClInclude Include="src\core\SceneExport.h" />
     <ClInclude Include="src\core\SimpleJson.h" />
     <ClInclude Include="src\core\TelemetryLog.h" />
@@ -287,6 +290,7 @@
     <ClInclude Include="src\ui\tools\DlgCreateArchive.h">
       <FileType>CppForm</FileType>
     </ClInclude>
+    <ClInclude Include="src\ui\tools\DlgLocalizationEditor.h" />
     <ClInclude Include="src\ui\tools\DlgRepairLegacyMotions.h" />
     <ClInclude Include="src\ui\UIHelpers.h" />
   </ItemGroup>
